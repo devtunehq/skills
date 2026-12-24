@@ -16,9 +16,9 @@ Use the first route that applies.
 
 1. **MCP tools.** If DevTune's Agent Picks MCP tools are available
    (`devtune_*agent_picks*`, sometimes behind a client prefix such as
-   `mcp__devtune__`), use them. In code mode, DevTune's only tools are `search`
-   and `execute`: `search` for a tool below without its `devtune_` prefix, then
-   call it on the `devtune` object inside `execute`.
+   `mcp__devtune__`), use them. In code mode the only tools are `search` and
+   `execute`: `search` for a tool below without its `devtune_` prefix, then call
+   it on the `devtune` object in `execute`.
 2. **API key.** If `DEVTUNE_API_KEY` is set, call `https://devtune.ai/api/v2`
    with the header `Authorization: Bearer $DEVTUNE_API_KEY`. Expand the
    variable in the shell so the key stays out of chat, files and printed
@@ -35,13 +35,14 @@ Use the first route that applies.
    https://devtune.ai/auth.md with `product` set to `agent-picks`. Ask the user
    for the domain and the email they sign up with, draft the setup, then send
    them the link and code to claim it. Use the access token you get after the
-   claim as the bearer token. It lasts an hour: get the next one by exchanging
-   the `identity_assertion` again, as that page's Step 5 describes.
+   claim as the bearer token. It lasts an hour; Step 5 of that page gets the
+   next one.
 
 A project can have several jobs. With more than one, pass `job` (its `id` or
-`slug` from the jobs list) to every call below except cells, run traces, the
-jobs list and the catalogue, which don't take it. Without it, the call is
-refused with `agent_picks_job_required`.
+`slug` from the jobs list) to every call that takes it.
+
+If a tool named here isn't available, this connection doesn't offer it: say so
+and point the user to Agent Picks in the DevTune app.
 
 ## Pick the starting read
 
@@ -94,8 +95,7 @@ Fields, parameters and refusal reasons are in
   quote; a quote expires after 15 minutes.
 - Start a test or re-test with `devtune_start_agent_picks_test` or
   `POST /agent-picks/tests`, passing `quote_token`, `max_credits` and the quoted
-  `job`. Code mode can quote but not start: send the user to Agent Picks in the
-  DevTune app.
+  `job`.
 - Before saving or clearing a job, changing models, or cancelling a test,
   say what will change and wait for the user to confirm.
 - DevTune drafts fixes and never publishes them. Locked pages are off-limits.

@@ -49,10 +49,10 @@ What the plugin does on your machine and over the network:
 - Every tool call goes to DevTune's hosted MCP server at `devtune.ai`, sending
   your API key as a bearer header. The tools are served by that server and
   follow the key's project and scopes.
-- Some tools change project data (prompts, competitors, actions) or spend
-  DevTune credits (briefs, drafts, agent runs, Dex messages, Agent Picks tests,
-  prompt set analysis). The plugin marks the server untrusted, so Hermes asks
-  before every tool not annotated read-only and refuses them in unattended
+- Some tools change project data (prompts, competitors, actions) or can
+  spend DevTune credits (briefs, drafts, agent runs, Dex messages, Agent Picks
+  tests, prompt set analysis). The plugin marks the server untrusted, so Hermes
+  asks before every tool not annotated read-only and refuses them in unattended
   runs. Agent Picks tests also need a quote you approve before they start.
 - No local code, hooks, background processes or telemetry. The plugin stores
   nothing beyond what Hermes keeps for any MCP server.
