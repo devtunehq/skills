@@ -74,10 +74,10 @@ Where a read takes `promptScope`, it defaults to `unbranded`: prompts that don't
 name the user's brand. Pass `all` or `branded` to change that, and say which you
 used. Gap evidence and response history cover every prompt.
 
-Windows are fixed and differ by read; most take `windowDays` of 30 or 90. Paged
-lists return `pagination.nextCursor`: pass it back as `cursor` with every other
-parameter unchanged, and tell the user when you stopped while `hasMore` was
-still true. The responses list is only the latest 20 answers: use
+Windows are fixed. The parameter's name and values differ by read, so check the
+read's schema. Paged lists return `pagination.nextCursor`: pass it back as
+`cursor` with every other parameter unchanged, and tell the user when you
+stopped while `hasMore` was still true. The responses list is only the latest 20 answers: use
 `devtune_list_visibility_response_history` or `/visibility/response-history` for
 older ones. Every other endpoint, its parameters and its required scope are in
 the [REST reference](https://docs.devtune.ai/api-reference/overview).

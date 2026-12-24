@@ -70,8 +70,8 @@ Fields, parameters and refusal reasons are in
 - `success` is the Integrate rate: whether the integration works when agents are
   asked to use the user's tool. `stay` is the Keep rate: whether agents that
   have the tool stay on it.
-- Give every rate with its likely range (`rate_low`, `rate_high`) and its
-  coverage. Rates count completed runs only.
+- Give every rate with its own likely range and its coverage. Rates count
+  completed runs only.
 - Pick rate and install rate are different numbers. Report both, side by side.
 - **Built its own** and **No provider chosen** are outcomes like any tool. Keep
   them in rankings; never fold them into a competitor.
@@ -81,9 +81,10 @@ Fields, parameters and refusal reasons are in
   test, not the user's own.
 - Compare two tests only when their `comparison_key` values match, and trends
   only while `judging_key` stays the same.
-- A pick records what the agent added. It doesn't prove the integration works
-  or explain why the agent chose it. A re-test shows what moved after a fix,
-  not that the fix caused it.
+- A pick counts a tool the agent wrote into the code or only named as its
+  choice. An install counts only a tool written into the code. A pick doesn't
+  prove the integration works or explain why the agent chose it. A re-test shows
+  what moved after a fix, not that the fix caused it.
 
 ## Ask before spending or changing
 
