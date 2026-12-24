@@ -15,7 +15,10 @@ general knowledge.
 Use the first route that applies.
 
 1. **MCP tools.** If DevTune MCP tools are available (`devtune_*`, sometimes
-   behind a client prefix such as `mcp__devtune__`), use them.
+   behind a client prefix such as `mcp__devtune__`), use them. In code mode,
+   DevTune's only tools are `search` and `execute`: `search` for a tool below
+   without its `devtune_` prefix, then call it on the `devtune` object inside
+   `execute`.
 2. **API key.** If `DEVTUNE_API_KEY` is set, call the REST API at
    `https://devtune.ai/api/v2` with the header
    `Authorization: Bearer $DEVTUNE_API_KEY`. Expand the variable in the shell
@@ -40,40 +43,54 @@ Use the first route that applies.
 4. **No DevTune account.** Register yourself by following
    https://devtune.ai/auth.md. Ask the user for the domain to track and the
    email they sign up with, draft the project setup, then send them the link
-   and code to claim it. The access token you get after the claim works like an
-   API key: call the REST API with it as the bearer token.
+   and code to claim it. Call the REST API with the access token you
+   get after the claim as the bearer token. It lasts an hour: get the next one
+   by exchanging the `identity_assertion` again, as that page's Step 5
+   describes.
 
 First read the connection context: `devtune_get_connection_context`, or
 `GET /connection` over REST, which also returns the project ID. Tell the user
-which project is connected and whether it is paused. A paused project can be
-read but not changed until someone resumes it in DevTune.
+which project is connected and whether it is paused. A paused project refuses
+most changes until it is resumed, in DevTune or, with the `setup.write` scope,
+with `devtune_set_project_paused` or `PATCH /setup/project`. Resuming restarts
+schedules that spend credits, so get approval first.
 
 ## Pick the starting read
 
 | The user asks about | MCP tool | REST `GET` |
 | --- | --- | --- |
+| The project's single next step | `devtune_next` | `/next` |
 | How visible they are in AI answers | `devtune_get_visibility_summary` | `/visibility/summary` |
 | How that changed | `devtune_get_visibility_diff` | `/visibility/diff` |
 | Competitors | `devtune_get_competitive_position` | `/competitive/position` |
 | Which sites and pages AI cites | `devtune_get_top_citation_domains`, `devtune_get_top_citation_pages` | `/citations/top-domains`, `/citations/top-pages` |
 | What an AI platform actually said | `devtune_list_visibility_responses`, then `devtune_get_visibility_response` | `/visibility/responses`, then `/visibility/responses/{executionId}` |
-| Topics where competitors are cited and they aren't | `devtune_get_content_gaps`, then `devtune_get_content_gap_evidence` | `/content-gaps/list`, then `/content-gaps/evidence` |
+| What AI answers get wrong about them | `devtune_get_accuracy`, then `devtune_list_accuracy_contradictions` | `/accuracy`, then `/accuracy/contradictions` |
+| Where competitors are cited more than they are | `devtune_get_content_gaps`, then `devtune_get_content_gap_evidence` | `/content-gaps/list`, then `/content-gaps/evidence` |
 | AI crawlers, answer fetches, AI referrals | `devtune_get_traffic_summary`, `devtune_get_traffic_platforms`, `devtune_get_ai_referrals` | `/traffic/summary`, `/traffic/platforms`, `/traffic/referrals` |
 | Pages AI keeps requesting that don't exist | `devtune_get_404_demand` | `/traffic/404-demand` |
 | What to fix next | `devtune_get_actions`, then `devtune_get_action_brief` | `/actions/list`, then `/actions/{actionId}/brief` |
 | Site readiness for AI (crawlability, `llms.txt`) | `devtune_get_audit_summary`, `devtune_get_audit_findings` | `/audit/summary`, `/audit/findings` |
 | Whether shipped fixes worked | `devtune_get_outcomes_ledger` | `/outcomes/ledger` |
 
-Measurement reads take `windowDays` of 30 or 90; Results take 7, 30, 90 or
-365. Lists return `pagination.nextCursor`: pass it back as `cursor` with every
-other parameter unchanged, and tell the user when you stopped while `hasMore`
-was still true. Every other endpoint, its parameters and its required scope are
-in the [REST reference](https://docs.devtune.ai/api-reference/overview).
+Visibility, competitor, citation, content gap and Accuracy reads leave out
+prompts that name the user's brand. Pass `promptScope` as `all` to include them
+or `branded` for only those, and say which you used.
 
-A `403` or a refused tool means the credential lacks a scope or the account
-lacks a feature. Read the connection context and tell the user what is
-missing. Existing keys and connections never gain scopes added later; the user
-edits the key or reconnects.
+Most measurement reads take `windowDays` of 30 or 90. 404 demand takes 7 or 30,
+Results take 7, 30, 90 or 365, and Accuracy calls it `window`. Paged lists
+return `pagination.nextCursor`: pass it back as `cursor` with every other
+parameter unchanged, and tell the user when you stopped while `hasMore` was
+still true. The responses list is only the latest 20 answers: page through
+`devtune_list_visibility_response_history` or `/visibility/response-history` for
+older ones. Every other endpoint, its parameters and its required scope are in
+the [REST reference](https://docs.devtune.ai/api-reference/overview).
+
+A `403` or a refused tool means the credential lacks a scope, the plan lacks the
+feature, or the user's project role is too low. The public demo token only reads
+a few areas. Compare the scopes and features in the connection context, and tell
+the user what is missing. Existing keys and connections never gain scopes added
+later; the user edits the key or reconnects.
 
 ## Report numbers the way DevTune measures them
 
@@ -81,6 +98,9 @@ edits the key or reconnects.
   already percentages from 0 to 100: `0.23` is 0.23%, not 23%. Advertising
   rates are fractions from 0 to 1: `0.0009` is 0.09%. Check each rate against
   its `successes` and `n` before you report it.
+- The Accuracy score, `match_rate`, is the facts that match the user's site over
+  the facts DevTune could judge. It is a fraction from 0 to 1, and null when none
+  were judged.
 - A citation is an AI answer linking to a URL. A mention is the brand named
   without a link. Keep them separate.
 - Share of voice compares the user's citations with their configured
@@ -102,8 +122,9 @@ edits the key or reconnects.
 - Before anything that creates, updates, archives or deletes (prompts, topics,
   brands, actions, webhooks), say what will change and wait for the user to
   confirm.
-- Before anything that spends DevTune credits (briefs, drafts, agent runs,
-  Agent Picks tests, prompt set analysis), say so and get approval first. When
+- Before anything that spends DevTune credits (briefs, drafts, agent runs and
+  schedules, Dex messages and handoffs, Agent Picks tests, prompt set analysis),
+  say so and get approval first. When
   a call asks for an approved credit estimate, use only the figure the user
   approved.
 - DevTune drafts content and never publishes it. Open a draft pull request only
