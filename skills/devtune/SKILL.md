@@ -71,8 +71,9 @@ credits, so get approval first.
 | Whether shipped fixes worked | `devtune_get_outcomes_ledger` | `/outcomes/ledger` |
 
 Where a read takes `promptScope`, it defaults to `unbranded`: prompts that don't
-name the user's brand. Pass `all` or `branded` to change that, and say which you
-used. Gap evidence and response history cover every prompt.
+name the user's brand. Accuracy defaults to `all`. Pass `all`, `branded` or
+`unbranded` to change that, and say which you used. Gap evidence and response
+history cover every prompt.
 
 Windows are fixed. The parameter's name and values differ by read, so check the
 read's schema. Paged lists return `pagination.nextCursor`: pass it back as
