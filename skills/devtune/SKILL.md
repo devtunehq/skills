@@ -66,16 +66,19 @@ schedules that spend credits, so get approval first.
 | Which sites and pages AI cites | `devtune_get_top_citation_domains`, `devtune_get_top_citation_pages` | `/citations/top-domains`, `/citations/top-pages` |
 | What an AI platform actually said | `devtune_list_visibility_responses`, then `devtune_get_visibility_response` | `/visibility/responses`, then `/visibility/responses/{executionId}` |
 | What AI answers get wrong about them | `devtune_get_accuracy`, then `devtune_list_accuracy_contradictions` | `/accuracy`, then `/accuracy/contradictions` |
-| Where competitors are cited more than they are | `devtune_get_content_gaps`, then `devtune_get_content_gap_evidence` | `/content-gaps/list`, then `/content-gaps/evidence` |
+| Content gaps: topics where they hold under half the citations, and cited pages and domains that aren't theirs | `devtune_get_content_gaps`, then `devtune_get_content_gap_evidence` | `/content-gaps/list`, then `/content-gaps/evidence` |
 | AI crawlers, answer fetches, AI referrals | `devtune_get_traffic_summary`, `devtune_get_traffic_platforms`, `devtune_get_ai_referrals` | `/traffic/summary`, `/traffic/platforms`, `/traffic/referrals` |
 | Pages AI keeps requesting that don't exist | `devtune_get_404_demand` | `/traffic/404-demand` |
 | What to fix next | `devtune_get_actions`, then `devtune_get_action_brief` | `/actions/list`, then `/actions/{actionId}/brief` |
 | Site readiness for AI (crawlability, `llms.txt`) | `devtune_get_audit_summary`, `devtune_get_audit_findings` | `/audit/summary`, `/audit/findings` |
 | Whether shipped fixes worked | `devtune_get_outcomes_ledger` | `/outcomes/ledger` |
 
-Visibility, competitor, citation, content gap and Accuracy reads leave out
-prompts that name the user's brand. Pass `promptScope` as `all` to include them
-or `branded` for only those, and say which you used.
+Visibility, competitor, citation, content gap and Accuracy reads, and Results
+still being measured, leave out prompts that name the user's brand. Pass
+`promptScope` as `all` to include them or `branded` for only those, and say
+which you used. A single response, response history and gap evidence don't take
+it. The last two cover every prompt, so evidence for a gap listed only as
+`unbranded` or `branded` returns 404.
 
 Most measurement reads take `windowDays` of 30 or 90. 404 demand takes 7 or 30,
 Results take 7, 30, 90 or 365, and Accuracy calls it `window`. Paged lists
@@ -86,10 +89,11 @@ still true. The responses list is only the latest 20 answers: page through
 older ones. Every other endpoint, its parameters and its required scope are in
 the [REST reference](https://docs.devtune.ai/api-reference/overview).
 
-A `403` or a refused tool means the credential lacks a scope, the plan lacks the
-feature, or the user's project role is too low. The public demo token only reads
-a few areas. Compare the scopes and features in the connection context, and tell
-the user what is missing. Existing keys and connections never gain scopes added
+When a call is refused, read its error and reason first: `project_paused` is a
+paused project, and a `400` is bad input. A `403` means the credential lacks a
+scope or is for another project, the plan lacks the feature, or the user's
+project role is too low. The public demo token only reads a few areas. Tell the
+user what is missing. Existing keys and connections never gain scopes added
 later; the user edits the key or reconnects.
 
 ## Report numbers the way DevTune measures them
@@ -98,9 +102,8 @@ later; the user edits the key or reconnects.
   already percentages from 0 to 100: `0.23` is 0.23%, not 23%. Advertising
   rates are fractions from 0 to 1: `0.0009` is 0.09%. Check each rate against
   its `successes` and `n` before you report it.
-- The Accuracy score, `match_rate`, is the facts that match the user's site over
-  the facts DevTune could judge. It is a fraction from 0 to 1, and null when none
-  were judged.
+- The Accuracy score, `match_rate`, is matches over the facts DevTune could
+  judge: a fraction from 0 to 1, null when none were judged.
 - A citation is an AI answer linking to a URL. A mention is the brand named
   without a link. Keep them separate.
 - Share of voice compares the user's citations with their configured
@@ -124,9 +127,8 @@ later; the user edits the key or reconnects.
   confirm.
 - Before anything that spends DevTune credits (briefs, drafts, agent runs and
   schedules, Dex messages and handoffs, Agent Picks tests, prompt set analysis),
-  say so and get approval first. When
-  a call asks for an approved credit estimate, use only the figure the user
-  approved.
+  say so and get approval first. When a call asks for an approved credit
+  estimate, use only the figure the user approved.
 - DevTune drafts content and never publishes it. Open a draft pull request only
   when the user asks for one.
 - Locked pages are off-limits. Steer suggestions around them and say so.
